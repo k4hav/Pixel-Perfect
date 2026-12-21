@@ -1,13 +1,13 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowRight, Sparkles, Zap, Shield, Rocket, ImageIcon } from 'lucide-react';
+import { ArrowRight, Sparkles, ImageIcon } from 'lucide-react';
 
 const stats = [
-  { value: '5', label: 'Edit Modes' },
+  { value: '7', label: 'Edit Modes' },
   { value: '100%', label: 'Free' },
-  { value: '0', label: 'Upload' },
-  { value: '∞', label: 'No Limits' },
+  { value: '0', label: 'Uploads to a server' },
+  { value: '∞', label: 'No limits' },
 ];
 
 export default function Hero() {
@@ -22,16 +22,14 @@ export default function Hero() {
       padding: '110px 24px 60px',
     }}>
 
-      {/* Floating Icon */}
+      {/* Glass icon */}
       <motion.div
         initial={{ opacity: 0, scale: 0.5 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.6 }}
         style={{ marginBottom: '28px' }}
       >
-        <motion.div
-          animate={{ y: [0, -10, 0] }}
-          transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
+        <div
           className="btn-glass btn-primary-glass"
           style={{
             width: '72px', height: '72px', borderRadius: '22px',
@@ -40,7 +38,7 @@ export default function Hero() {
           }}
         >
           <ImageIcon size={32} color="white" />
-        </motion.div>
+        </div>
       </motion.div>
 
       {/* Badge */}
@@ -52,7 +50,7 @@ export default function Hero() {
       >
         <span className="badge-glass">
           <Sparkles size={12} style={{ color: '#a78bfa' }} />
-          AI-Powered · Client-Side · 100% Private
+          Private · Client-Side · 100% Free
         </span>
       </motion.div>
 
@@ -71,8 +69,8 @@ export default function Hero() {
           maxWidth: '820px',
         }}
       >
-        Stop Suffering Over<br />
-        <span className="gradient-text">Image Uploads</span>
+        A better way to<br />
+        <span className="gradient-text">edit every image</span>
       </motion.h1>
 
       {/* Subtitle */}
@@ -86,7 +84,7 @@ export default function Hero() {
           maxWidth: '520px', marginBottom: '44px',
         }}
       >
-        Resize, compress, convert &amp; optimize — for government forms, passports, exams &amp; social media. No signup. Instant.
+        Resize, crop, retouch and export — all in your browser. No signup, no uploads, just a beautifully simple image studio.
       </motion.p>
 
       {/* Buttons */}
@@ -100,7 +98,7 @@ export default function Hero() {
           href="#tools"
           whileHover={{ scale: 1.04, y: -3 }}
           whileTap={{ scale: 0.96 }}
-          className="btn-primary shimmer-btn"
+          className="btn-primary"
           style={{
             textDecoration: 'none', color: 'white',
             padding: '15px 32px', borderRadius: '16px',

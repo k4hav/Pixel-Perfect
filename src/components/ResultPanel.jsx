@@ -144,27 +144,14 @@ export default function ResultPanel({ original, result }) {
             width: '100%', padding: '16px 24px', borderRadius: '18px', border: 'none',
             cursor: 'pointer', position: 'relative', overflow: 'hidden',
             background: 'linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%)',
-            backgroundSize: '200% 200%',
-            animation: 'gradient-shift 3s ease infinite',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
             color: 'white', fontSize: '16px', fontWeight: 800, letterSpacing: '-0.01em',
             boxShadow: '0 8px 32px rgba(16,185,129,0.4), 0 2px 8px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.3)',
           }}
         >
-          {/* Shimmer sweep */}
-          <span style={{
-            position: 'absolute', top: 0, left: '-70%', width: '50%', height: '100%',
-            background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent)',
-            transform: 'skewX(-20deg)',
-            animation: 'shimmer-sweep 2.5s infinite',
-            pointerEvents: 'none',
-          }} />
-          <motion.span
-            animate={{ y: [0, -2, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-          >
+          <span>
             <Download size={20} />
-          </motion.span>
+          </span>
           <span style={{ position: 'relative', zIndex: 1 }}>Download Optimized Image</span>
           {savings > 0 && (
             <span style={{

@@ -26,13 +26,11 @@ export default function Navbar() {
         {/* Logo */}
         <motion.a href="#" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}
           style={{ textDecoration: 'none' }} className="flex items-center gap-3">
-          <motion.div
+          <div
             className="w-9 h-9 rounded-xl flex items-center justify-center btn-glass btn-primary-glass"
-            animate={{ boxShadow: ['0 4px 24px rgba(167,139,250,0.3)', '0 4px 40px rgba(167,139,250,0.6)', '0 4px 24px rgba(167,139,250,0.3)'] }}
-            transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
           >
             <Zap size={17} color="white" />
-          </motion.div>
+          </div>
           <span className="text-xl font-bold text-white">
             Pixel<span className="gradient-text">Perfect</span>
           </span>
@@ -45,7 +43,7 @@ export default function Navbar() {
             href="#tools"
             whileHover={{ scale: 1.04, y: -2 }}
             whileTap={{ scale: 0.96 }}
-            className="btn-glass btn-primary-glass shimmer-btn"
+            className="btn-glass btn-primary-glass"
             style={{
               textDecoration: 'none', color: 'white', borderRadius: '14px',
               padding: '10px 22px', fontSize: '14px', fontWeight: 700,
