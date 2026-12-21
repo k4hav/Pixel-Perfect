@@ -1,19 +1,35 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Maximize2, Minimize2, FileType, Sliders, RotateCw, FlipHorizontal, Check, Lock, Unlock } from 'lucide-react';
+import { Maximize2, Minimize2, FileType, Sliders, RotateCw, Check, Lock, Unlock, Crop, WandSparkles } from 'lucide-react';
 
 const TABS = [
   { id: 'resize', label: 'Resize', icon: Maximize2 },
+  { id: 'crop', label: 'Crop', icon: Crop },
   { id: 'compress', label: 'Compress', icon: Minimize2 },
   { id: 'convert', label: 'Convert', icon: FileType },
   { id: 'adjust', label: 'Adjust', icon: Sliders },
+  { id: 'filters', label: 'Filters', icon: WandSparkles },
   { id: 'transform', label: 'Transform', icon: RotateCw },
 ];
 const UNITS = ['px', 'cm', 'mm', 'in'];
 const DPI_PRESETS = [72, 96, 150, 300, 600];
 const FORMAT_OPTIONS = ['JPEG', 'JPG', 'PNG', 'WEBP', 'PDF'];
+const CROP_PRESETS = [
+  { label: 'Original', value: 'original' },
+  { label: '1:1', value: '1:1' },
+  { label: '4:5', value: '4:5' },
+  { label: '3:2', value: '3:2' },
+  { label: '16:9', value: '16:9' },
+];
+const FILTER_PRESETS = [
+  { label: 'Original', value: 'none' },
+  { label: 'Mono', value: 'grayscale' },
+  { label: 'Sepia', value: 'sepia' },
+  { label: 'Vintage', value: 'vintage' },
+  { label: 'Invert', value: 'invert' },
+];
 
 /* ─── Shared styles (defined OUTSIDE component so they're stable) ─── */
 const inputBase = {
@@ -77,11 +93,6 @@ function NumInput({ label, displayValue, onCommit, step = 1, suffix }) {
   const [localVal, setLocalVal] = useState(String(displayValue ?? ''));
   const [focused, setFocused] = useState(false);
 
-  // Sync when parent updates display (unit switch, aspect ratio, etc.)
-  useEffect(() => {
-    if (!focused) setLocalVal(String(displayValue ?? ''));
-  }, [displayValue, focused]);
-
   return (
     <div style={{ flex: 1 }}>
       {label && <label style={labelBase}>{label}</label>}
@@ -124,23 +135,13 @@ function NumInput({ label, displayValue, onCommit, step = 1, suffix }) {
 export default function ToolPanel({ image, onProcess, processing }) {
   const [activeTab, setActiveTab] = useState('resize');
   const [unit, setUnit] = useState('px');
-  const [displayW, setDisplayW] = useState('');
-  const [displayH, setDisplayH] = useState('');
   const [settings, setSettings] = useState({
-    width: '', height: '', maintainAspect: false, dpi: 96, customDpi: '',
+    width: image?.width || '', height: image?.height || '', maintainAspect: false, dpi: 96, customDpi: '',
     quality: 85, targetSizeKB: '', targetSizeUnit: 'KB',
     outputFormat: 'JPEG', brightness: 100, contrast: 100,
-    sharpness: 0, saturation: 100, rotation: 0, flipH: false, flipV: false,
+    sharpness: 0, blur: 0, saturation: 100, filter: 'none',
+    cropAspect: 'original', rotation: 0, flipH: false, flipV: false,
   });
-
-  // When image loads, set initial px & display values
-  useEffect(() => {
-    if (image) {
-      setSettings(s => ({ ...s, width: image.width || '', height: image.height || '' }));
-      setDisplayW(String(image.width || ''));
-      setDisplayH(String(image.height || ''));
-    }
-  }, [image]);
 
   const toUnit = useCallback((px) => {
     const n = Number(px); if (!n || !settings.dpi) return '';
@@ -163,29 +164,71 @@ export default function ToolPanel({ image, onProcess, processing }) {
     }
   }, [unit, settings.dpi]);
 
-  // When unit or DPI changes, recompute display values from stored px
-  useEffect(() => {
-    setDisplayW(unit === 'px' ? String(settings.width) : String(toUnit(settings.width)));
-    setDisplayH(unit === 'px' ? String(settings.height) : String(toUnit(settings.height)));
-  }, [unit, settings.dpi]); // eslint-disable-line
-
   const update = useCallback((key, val) => setSettings(s => {
     const next = { ...s, [key]: val };
-    if (key === 'width' && s.maintainAspect && image && image.width) {
-      const newH = Math.round(val / (image.width / image.height));
+    const cropRatio = s.cropAspect === 'original'
+      ? image?.width / image?.height
+      : Number(s.cropAspect.split(':')[0]) / Number(s.cropAspect.split(':')[1]);
+    const outputRatio = s.cropAspect !== 'original' && s.rotation % 180 !== 0
+      ? 1 / cropRatio
+      : cropRatio;
+    const lockRatio = s.maintainAspect || s.cropAspect !== 'original';
+    if (key === 'rotation' && s.cropAspect !== 'original' && image) {
+      const nextRatio = val % 180 !== 0 ? 1 / cropRatio : cropRatio;
+      const newH = Math.round(s.width / nextRatio);
       next.height = newH;
-      // Update height display too
-      const displayH = unit === 'px' ? String(newH) : String(toUnit(newH));
-      setDisplayH(displayH);
     }
-    if (key === 'height' && s.maintainAspect && image && image.height) {
-      const newW = Math.round(val * (image.width / image.height));
+    if (key === 'width' && lockRatio && image && image.width) {
+      const newH = Math.round(val / outputRatio);
+      next.height = newH;
+    }
+    if (key === 'height' && lockRatio && image && image.height) {
+      const newW = Math.round(val * outputRatio);
       next.width = newW;
-      const displayW = unit === 'px' ? String(newW) : String(toUnit(newW));
-      setDisplayW(displayW);
     }
     return next;
-  }), [image, unit, settings.dpi]); // eslint-disable-line
+  }), [image]);
+
+  const selectCropAspect = (aspect) => {
+    if (aspect !== 'original' && image) {
+      const [widthRatio, heightRatio] = aspect.split(':').map(Number);
+      const ratio = widthRatio / heightRatio;
+      const sourceRatio = settings.rotation % 180 !== 0 ? 1 / ratio : ratio;
+      const targetWidth = Number(settings.width) || image.width;
+      const targetHeight = Math.round(targetWidth / sourceRatio);
+      setSettings(s => ({ ...s, cropAspect: aspect, height: targetHeight }));
+      return;
+    }
+    if (aspect === 'original' && settings.cropAspect !== 'original' && image) {
+      const targetWidth = Number(settings.width) || image.width;
+      const targetHeight = Math.round(targetWidth / (image.width / image.height));
+      setSettings(s => ({ ...s, cropAspect: aspect, height: targetHeight }));
+      return;
+    }
+    setSettings(s => ({ ...s, cropAspect: aspect }));
+  };
+
+  /* ─ CROP tab ─ */
+  const renderCrop = () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      <div>
+        <label style={labelBase}>Aspect ratio</label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          {CROP_PRESETS.map(preset => (
+            <Pill
+              key={preset.value}
+              label={preset.label}
+              active={settings.cropAspect === preset.value}
+              onClick={() => selectCropAspect(preset.value)}
+            />
+          ))}
+        </div>
+      </div>
+      <p style={{ fontSize: '13px', lineHeight: 1.65, color: 'var(--text-muted)' }}>
+        Crops evenly from the center. The selected ratio stays locked while you resize; the height follows the width.
+      </p>
+    </div>
+  );
 
   /* ─ RESIZE tab ─ */
   const renderResize = () => (
@@ -213,9 +256,8 @@ export default function ToolPanel({ image, onProcess, processing }) {
       <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-end' }}>
         <NumInput
           label="Width"
-          displayValue={displayW}
+          displayValue={toUnit(settings.width)}
           onCommit={val => {
-            setDisplayW(val); // keep exactly what user typed
             update('width', fromUnit(val));
           }}
           step={unit === 'px' ? 1 : 0.01}
@@ -235,9 +277,8 @@ export default function ToolPanel({ image, onProcess, processing }) {
         </motion.button>
         <NumInput
           label="Height"
-          displayValue={displayH}
+          displayValue={toUnit(settings.height)}
           onCommit={val => {
-            setDisplayH(val); // keep exactly what user typed
             update('height', fromUnit(val));
           }}
           step={unit === 'px' ? 1 : 0.01}
@@ -341,12 +382,35 @@ export default function ToolPanel({ image, onProcess, processing }) {
       <RangeSlider label="Brightness" value={settings.brightness} onChange={v => update('brightness', v)} min={0} max={200} unit="%" />
       <RangeSlider label="Contrast" value={settings.contrast} onChange={v => update('contrast', v)} min={0} max={200} unit="%" />
       <RangeSlider label="Saturation" value={settings.saturation} onChange={v => update('saturation', v)} min={0} max={200} unit="%" />
-      <RangeSlider label="Sharpness" value={settings.sharpness} onChange={v => update('sharpness', v)} min={-100} max={100} unit="" />
+      <RangeSlider label="Sharpness" value={settings.sharpness} onChange={v => update('sharpness', v)} min={0} max={100} unit="%" />
       <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
         onMouseDown={e => e.preventDefault()}
-        onClick={() => setSettings(s => ({ ...s, brightness: 100, contrast: 100, saturation: 100, sharpness: 0 }))}
+        onClick={() => setSettings(s => ({ ...s, brightness: 100, contrast: 100, saturation: 100, sharpness: 0, blur: 0 }))}
         style={{ padding: '10px', borderRadius: '12px', fontSize: '13px', fontWeight: 600, cursor: 'pointer', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)', color: 'var(--text-secondary)', transition: 'all 0.2s' }}
       >Reset to Default</motion.button>
+    </div>
+  );
+
+  /* ─ FILTERS tab ─ */
+  const renderFilters = () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div>
+        <label style={labelBase}>Photo filter</label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          {FILTER_PRESETS.map(preset => (
+            <Pill
+              key={preset.value}
+              label={preset.label}
+              active={settings.filter === preset.value}
+              onClick={() => update('filter', preset.value)}
+            />
+          ))}
+        </div>
+      </div>
+      <RangeSlider label="Blur" value={settings.blur} onChange={v => update('blur', v)} min={0} max={12} unit=" px" />
+      <p style={{ fontSize: '13px', lineHeight: 1.65, color: 'var(--text-muted)' }}>
+        Filters and blur are applied to the exported image, not just the preview.
+      </p>
     </div>
   );
 
@@ -382,8 +446,8 @@ export default function ToolPanel({ image, onProcess, processing }) {
   );
 
   const tabContent = {
-    resize: renderResize, compress: renderCompress,
-    convert: renderConvert, adjust: renderAdjust, transform: renderTransform,
+    resize: renderResize, crop: renderCrop, compress: renderCompress,
+    convert: renderConvert, adjust: renderAdjust, filters: renderFilters, transform: renderTransform,
   };
 
   return (
@@ -409,14 +473,12 @@ export default function ToolPanel({ image, onProcess, processing }) {
 
       {/* Content */}
       <div style={{ padding: '20px' }}>
-        <AnimatePresence mode="wait">
-          <motion.div key={activeTab}
-            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+        <motion.div key={activeTab}
+            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18 }}
           >
             {tabContent[activeTab]?.()}
-          </motion.div>
-        </AnimatePresence>
+        </motion.div>
 
         {/* Process button */}
         <motion.button
@@ -424,7 +486,7 @@ export default function ToolPanel({ image, onProcess, processing }) {
           onClick={() => onProcess(settings)}
           disabled={!image || processing}
           onMouseDown={e => e.preventDefault()}
-          className="btn-primary shimmer-btn"
+          className="btn-primary"
           style={{
             width: '100%', marginTop: '22px', padding: '15px 24px', border: 'none',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',

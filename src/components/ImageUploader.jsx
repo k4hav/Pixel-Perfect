@@ -4,6 +4,7 @@ import { useState, useCallback, useRef } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, Image as ImageIcon, X, FileImage, ChevronDown } from 'lucide-react';
+import Image from 'next/image';
 
 export default function ImageUploader({ onImageLoad, uploadedImage, onClear }) {
   const [dragOver, setDragOver] = useState(false);
@@ -144,9 +145,12 @@ export default function ImageUploader({ onImageLoad, uploadedImage, onClear }) {
                 maxHeight: '400px',
               }}
             >
-              <img
+              <Image
                 src={uploadedImage.url}
                 alt="Preview"
+                width={uploadedImage.width}
+                height={uploadedImage.height}
+                unoptimized
                 className="max-w-full object-contain"
                 style={{ maxHeight: '380px' }}
               />

@@ -2,10 +2,10 @@
 
 <img src="https://img.shields.io/badge/⚡-PixelPerfect-7c3aed?style=for-the-badge&labelColor=0a0a1a" alt="PixelPerfect" />
 
-# PixelPerfect — Image Optimizer
+# PixelPerfect — Image Editor
 
-**A premium, browser-based image processing tool with a macOS Liquid Glass UI.**  
-Compress · Resize · Convert · Adjust · Transform — all locally, zero uploads.
+**A private, browser-based image editor with a polished liquid-glass interface.**
+Crop · Resize · Compress · Convert · Filter · Adjust · Transform — all locally, zero uploads.
 
 <br/>
 
@@ -21,7 +21,7 @@ Compress · Resize · Convert · Adjust · Transform — all locally, zero uploa
 
 ## 🌟 Overview
 
-**PixelPerfect** is a fully client-side image optimization suite that runs entirely in your browser. Upload any image and instantly compress it, resize it to exact pixel/cm/mm/inch dimensions, convert between formats, fine-tune brightness/contrast/saturation, or transform it with rotations and flips — then download the result in one click.
+**PixelPerfect** is a fully client-side image editor that runs entirely in your browser. Crop to common aspect ratios, resize to exact pixel/cm/mm/inch dimensions, compress, convert between formats, apply photo filters, fine-tune brightness/contrast/saturation/sharpness, or rotate and flip — then download the result in one click.
 
 No servers. No file uploads. No API keys. Your images never leave your device.
 
@@ -33,13 +33,17 @@ No servers. No file uploads. No API keys. Your images never leave your device.
 - Adjustable quality slider (1–100%)
 - Quick presets: **Web**, **Print**, **Max Quality**, **Tiny**
 - Target file size input (KB / MB) with smart presets (`<20KB`, `<50KB`, `<100KB`…)
-- Real-time size savings display with animated progress bar
+- File-size savings and processing progress
 
 ### 📐 Resize
 - Input dimensions in **Pixels, Centimeters, Millimeters, or Inches**
 - Live unit conversion powered by DPI (dots per inch)
 - DPI presets: 72 · 96 · 150 · 300 · 600 + custom DPI input
 - Aspect ratio lock with a single click
+
+### ✂️ Crop
+- Center crop with original, square, portrait, landscape, and widescreen aspect presets
+- Crop ratio stays locked while resizing
 
 ### 🔄 Convert
 - Output formats: **JPEG · PNG · WEBP · PDF**
@@ -50,8 +54,13 @@ No servers. No file uploads. No API keys. Your images never leave your device.
 - **Brightness** (0–200%)
 - **Contrast** (0–200%)
 - **Saturation** (0–200%)
-- **Sharpness** (−100 to +100)
+- **Sharpness** (0–100%)
+- **Blur** (0–12px)
 - One-click reset to defaults
+
+### ✨ Filters
+- Original, monochrome, sepia, vintage, and invert presets
+- Filters and blur are included in the exported image
 
 ### 🔁 Transform
 - **Rotate**: 0° · 90° · 180° · 270°
@@ -72,11 +81,11 @@ No servers. No file uploads. No API keys. Your images never leave your device.
 
 ## 🖥️ UI & Design
 
-- **macOS Liquid Glass** aesthetic — frosted glass panels, depth blur, soft shadows
-- **Interactive 3D background** — rotating Spline scene with auto-play
-- **Framer Motion** — spring-physics micro-animations on every interaction
-- **Fully animated** — buttons, tab transitions, progress bars, download indicators
+- **Apple-inspired liquid glass** aesthetic — frosted panels, depth, and soft light
+- **Static ambient backdrop** — locally rendered gradients and subtle grid texture
+- **Framer Motion** — restrained transitions and interaction feedback
 - **Dark mode only** — deep `#04040f` base with purple/violet accent system
+- **Reduced-motion support** and system-font stack
 
 ---
 
@@ -113,18 +122,17 @@ image-optimizer/
 ├── public/                    # Static assets
 ├── src/
 │   ├── app/
-│   │   ├── globals.css        # Design system — CSS tokens, glass UI, animations
-│   │   ├── layout.js          # Root layout, metadata, fonts
+│   │   ├── globals.css        # Design system — CSS tokens, glass UI, backdrop
+│   │   ├── layout.js          # Root layout and metadata
 │   │   └── page.js            # Main page — orchestrates all components
 │   ├── components/
 │   │   ├── Navbar.jsx         # Fixed top navbar with logo + CTA
 │   │   ├── Hero.jsx           # Hero section with stats
 │   │   ├── ImageUploader.jsx  # Drag-and-drop file upload zone
-│   │   ├── ToolPanel.jsx      # 5-tab tool panel (resize/compress/convert/adjust/transform)
+│   │   ├── ToolPanel.jsx      # 7-tab editor controls
 │   │   ├── ResultPanel.jsx    # Preview, stats, download button
 │   │   ├── BatchProcessor.jsx # Multi-file processing queue
 │   │   ├── HowItWorks.jsx     # Feature explainer section
-│   │   ├── SplineBackground.jsx # 3D iframe background
 │   │   └── Footer.jsx         # Footer with copyright
 │   └── lib/
 │       └── imageProcessor.js  # Core Canvas API image processing logic
@@ -140,14 +148,13 @@ image-optimizer/
 
 | Category | Technology |
 |---|---|
-| **Framework** | Next.js 15 (App Router) |
+| **Framework** | Next.js 16 (App Router) |
 | **UI Library** | React 19 |
 | **Styling** | Tailwind CSS v4 + Vanilla CSS |
-| **Animations** | Framer Motion 11 |
-| **3D Scene** | Spline Design (iframe) |
+| **Animations** | Framer Motion 12 |
 | **Image Processing** | browser-image-compression + Canvas API |
 | **Icons** | Lucide React |
-| **Font** | Inter (Google Fonts) |
+| **Font** | Native system font stack |
 
 ---
 

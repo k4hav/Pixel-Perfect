@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { Sparkles, AlertCircle } from 'lucide-react';
 
 import Navbar from '@/components/Navbar';
@@ -14,23 +14,55 @@ import BatchProcessor from '@/components/BatchProcessor';
 import ContactSection from '@/components/ContactSection';
 import Footer from '@/components/Footer';
 import { processImage } from '@/lib/imageProcessor';
-import SplineBackground from '@/components/SplineBackground';
 
 export default function Home() {
   const [image, setImage] = useState(null);
   const [result, setResult] = useState(null);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState(null);
+  const imageRef = useRef(null);
+  const resultUrlRef = useRef(null);
 
-  const handleImageLoad = (imgData) => { setImage(imgData); setResult(null); setError(null); };
-  const handleClear = () => { setImage(null); setResult(null); setError(null); };
+  useEffect(() => () => {
+    if (imageRef.current) URL.revokeObjectURL(imageRef.current.url);
+    if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current);
+  }, []);
+
+  const clearResult = () => {
+    if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current);
+    resultUrlRef.current = null;
+    setResult(null);
+  };
+
+  const handleImageLoad = (imgData) => {
+    if (imageRef.current) URL.revokeObjectURL(imageRef.current.url);
+    imageRef.current = imgData;
+    setImage(imgData);
+    clearResult();
+    setError(null);
+  };
+
+  const handleClear = () => {
+    if (imageRef.current) URL.revokeObjectURL(imageRef.current.url);
+    imageRef.current = null;
+    setImage(null);
+    clearResult();
+    setError(null);
+  };
 
   const handleProcess = async (settings) => {
     if (!image) return;
+    const sourceImage = image;
     setProcessing(true);
     setError(null);
     try {
-      const res = await processImage(image, settings);
+      const res = await processImage(sourceImage, settings);
+      if (imageRef.current !== sourceImage) {
+        URL.revokeObjectURL(res.url);
+        return;
+      }
+      if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current);
+      resultUrlRef.current = res.url;
       setResult(res);
     } catch (err) {
       setError('Processing failed. Try a different image or settings.');
@@ -41,9 +73,7 @@ export default function Home() {
   };
 
   return (
-    <>
-      <SplineBackground />
-
+    <MotionConfig reducedMotion="user">
       <main style={{ position: 'relative', zIndex: 3, minHeight: '100vh' }}>
         <Navbar />
         <Hero />
@@ -67,7 +97,7 @@ export default function Home() {
                 color: '#a78bfa', fontSize: '13px', fontWeight: 600,
               }}>
                 <Sparkles size={13} />
-                AI Image Tools
+                Private Image Studio
               </div>
               <h2 style={{
                 fontSize: 'clamp(2rem, 5vw, 3.2rem)', fontWeight: 900,
@@ -101,7 +131,7 @@ export default function Home() {
               transition={{ duration: 0.5, delay: 0.08 }}
               style={{ marginBottom: '20px' }}
             >
-              <ToolPanel image={image} onProcess={handleProcess} processing={processing} result={result} />
+              <ToolPanel key={image?.url || 'empty'} image={image} onProcess={handleProcess} processing={processing} result={result} />
             </motion.div>
 
             {/* Error */}
@@ -140,6 +170,6 @@ export default function Home() {
         <ContactSection />
         <Footer />
       </main>
-    </>
+    </MotionConfig>
   );
 }
